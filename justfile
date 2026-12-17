@@ -13,11 +13,11 @@ render:
 
 # Astro build + Pagefind index (assumes render has already run)
 site-build:
-    cd site && npm run build
+    cd site && pnpm run build
 
 # Build full site: render then Astro build
 build: render
-    cd site && npm install && npm run build
+    cd site && pnpm install --frozen-lockfile && pnpm run build
 
 # Update all dependencies: nix flake, npm, cargo
 update-deps:
@@ -41,4 +41,4 @@ dev:
     (fswatch -o renderer/src/ | while read -r; do just render && just site-build; done) &
     RENDERER_PID=$!
     trap "kill $CACHE_PID $RENDERER_PID 2>/dev/null" EXIT
-    cd site && npm run dev -- --host
+    cd site && pnpm run dev --host

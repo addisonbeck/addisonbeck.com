@@ -25,12 +25,14 @@
 
         # Wrapper that calls the project-local prettier so plugins (prettier-plugin-astro,
         # prettier-plugin-svelte) resolve from site/node_modules rather than the nix store.
-        # Auto-installs npm deps on first run so `nix fmt` works without entering nix develop.
+        # Auto-installs site deps on first run (frozen lockfile) so `nix fmt` works without
+        # entering nix develop. node is put on PATH for lifecycle scripts and the .bin shims.
         sitePrettier = pkgs.writeShellScriptBin "site-prettier" ''
           ROOT="$(git rev-parse --show-toplevel)"
+          export PATH="${pkgs.nodejs_24}/bin:$PATH"
           if [ ! -f "$ROOT/site/node_modules/.bin/prettier" ]; then
-            echo "site-prettier: installing npm deps in site/..." >&2
-            (cd "$ROOT/site" && ${pkgs.nodejs_24}/bin/npm install --silent)
+            echo "site-prettier: installing pnpm deps in site/ (frozen lockfile)..." >&2
+            (cd "$ROOT/site" && ${pkgs.pnpm}/bin/pnpm install --frozen-lockfile --silent)
           fi
           # treefmt passes paths relative to project root; absolutize them before
           # cd-ing into site/ so prettier finds both files and node_modules plugins.
@@ -125,8 +127,8 @@
                         fi
                         # Ensure site node_modules are present so prettier plugins resolve correctly.
                         if [ ! -d site/node_modules ]; then
-                          echo "Installing site npm dependencies..."
-                          (cd site && npm install)
+                          echo "Installing site dependencies (pnpm, frozen lockfile)..."
+                          (cd site && pnpm install --frozen-lockfile)
                         fi
                         # Install pre-commit hook with the absolute nix store path to treefmt
                         # so it works outside the devshell (git hooks run in a plain shell).
