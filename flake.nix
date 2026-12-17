@@ -103,6 +103,7 @@
           buildInputs = with pkgs; [
             rustToolchain
             nodejs_24
+            pnpm
             just
             rsync
             fswatch
