@@ -21,7 +21,7 @@ build: render
 
 # Update all dependencies: nix flake, npm, cargo
 update-deps:
-    nix flake update
+    scripts/flake-update-cooldown.sh
     cd site && grep -Eq '^minimumReleaseAge: *[1-9]' pnpm-workspace.yaml && grep -Eq '^strictDepBuilds: *true' pnpm-workspace.yaml || { echo "error: site/pnpm-workspace.yaml must set minimumReleaseAge and strictDepBuilds: true; refusing to update" >&2; exit 1; }
     cd site && pnpm update
     cargo update --manifest-path renderer/Cargo.toml
