@@ -22,13 +22,15 @@ build: render
 # Update all dependencies: nix flake, npm, cargo
 update-deps:
     nix flake update
-    cd site && npm upgrade --save-exact && npm install
+    cd site && grep -Eq '^minimumReleaseAge: *[1-9]' pnpm-workspace.yaml && grep -Eq '^strictDepBuilds: *true' pnpm-workspace.yaml || { echo "error: site/pnpm-workspace.yaml must set minimumReleaseAge and strictDepBuilds: true; refusing to update" >&2; exit 1; }
+    cd site && pnpm update
     cargo update --manifest-path renderer/Cargo.toml
 
 # Upgrade all dependencies to absolute latest, including major version bumps
 upgrade-deps:
     nix flake update
-    cd site && npx --yes npm-check-updates --upgrade && npm install
+    cd site && grep -Eq '^minimumReleaseAge: *[1-9]' pnpm-workspace.yaml && grep -Eq '^strictDepBuilds: *true' pnpm-workspace.yaml || { echo "error: site/pnpm-workspace.yaml must set minimumReleaseAge and strictDepBuilds: true; refusing to upgrade" >&2; exit 1; }
+    cd site && pnpm update --latest
     cargo update --manifest-path renderer/Cargo.toml
 
 # Development: render then Astro dev server with file watchers
