@@ -28,7 +28,7 @@ update-deps:
 
 # Upgrade all dependencies to absolute latest, including major version bumps
 upgrade-deps:
-    nix flake update
+    scripts/flake-update-cooldown.sh
     cd site && grep -Eq '^minimumReleaseAge: *[1-9]' pnpm-workspace.yaml && grep -Eq '^strictDepBuilds: *true' pnpm-workspace.yaml || { echo "error: site/pnpm-workspace.yaml must set minimumReleaseAge and strictDepBuilds: true; refusing to upgrade" >&2; exit 1; }
     cd site && pnpm update --latest
     cargo update --manifest-path renderer/Cargo.toml
