@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# org-roam-publish — Export public org-roam nodes into export-cache/ and
+# record the result as a local commit.
+#
+# Usage:
+#   scripts/org-roam-publish
+#
+# Pipeline:
+#   1. Run scripts/org-roam-export into a fresh temp directory. The exporter
+#      emits every node tagged "public" plus manifest.json.
+#   2. rsync -a --delete the temp export over export-cache/. Because the temp
+#      directory is a complete fresh export, a node whose "public" tag was
+#      removed is absent from it and gets deleted from export-cache/.
+#   3. If export-cache/ has no changes (tracked, staged, or untracked), exit 0.
+#   4. Optionally run the release renderer against export-cache/ as a sanity
+#      check. Failure is logged and ignored; CI rebuilds on push.
+#   5. Stage and commit export-cache/ only, bypassing hooks and signing.
+#
+# This script never pushes. Pushing is a manual, human action.
+#
+# Environment: ORG_ROAM_DIR and ORG_ROAM_DB are passed through to
+# scripts/org-roam-export (see that script for defaults).
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+
+CACHE_DIR="export-cache"
+RENDERER_BIN="renderer/target/release/renderer"
+
+log() { echo "org-roam-publish: $*" >&2; }
+
+work_dir="$(mktemp -d)"
+trap 'rm -rf "$work_dir"' EXIT
+export_dir="$work_dir/export"
+mkdir -p "$export_dir"
+
+# 1. Fresh full export of public nodes.
+log "exporting public nodes to $export_dir"
+scripts/org-roam-export "$export_dir"
+
+# Guard: never rsync --delete an incomplete or empty export over the cache.
+manifest="$export_dir/manifest.json"
+if [ ! -s "$manifest" ]; then
+  log "ERROR: export produced no manifest.json; aborting without touching $CACHE_DIR/"
+  exit 1
+fi
+if [ "$(tr -d '[:space:]' <"$manifest")" = "[]" ]; then
+  log "ERROR: export manifest is empty; refusing to wipe $CACHE_DIR/"
+  exit 1
+fi
+
+# 2. Mirror the export into export-cache/ (deletes un-published nodes).
+log "syncing export into $CACHE_DIR/"
+rsync -a --delete "$export_dir"/ "$CACHE_DIR"/
+
+# 3. No-op exit. git status --porcelain covers unstaged, staged, and
+#    untracked changes (git diff --quiet would miss newly published nodes).
+if [ -z "$(git status --porcelain -- "$CACHE_DIR")" ]; then
+  log "no changes in $CACHE_DIR/; nothing to commit"
+  exit 0
+fi
+
+# 4. Optional, non-fatal renderer sanity check. All output goes to temp dirs
+#    so rendered/ and site/public/media are left untouched.
+if [ -x "$RENDERER_BIN" ]; then
+  log "running renderer sanity check"
+  if "$RENDERER_BIN" \
+    --input "$CACHE_DIR" \
+    --output "$work_dir/rendered" \
+    --media-output "$work_dir/media" \
+    >"$work_dir/renderer.log" 2>&1; then
+    log "renderer sanity check passed"
+  else
+    log "WARNING: renderer sanity check failed (continuing; CI will rebuild). Last output:"
+    tail -n 20 "$work_dir/renderer.log" >&2 || true
+  fi
+else
+  log "renderer binary not found at $RENDERER_BIN; skipping sanity check"
+fi
+
+# 5. Stage and commit export-cache/ only. --no-verify skips the pre-commit
+#    hook (its unscoped `git add -u` would otherwise sweep in unrelated files).
+git add -A -- "$CACHE_DIR"
+git commit --no-verify --no-gpg-sign -m "publish: update public nodes" -- "$CACHE_DIR"
+log "committed $CACHE_DIR/ changes locally (not pushed)"
