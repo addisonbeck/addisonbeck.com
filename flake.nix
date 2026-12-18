@@ -48,6 +48,11 @@
         '';
 
         treefmtEval = treefmt-nix.lib.evalModule pkgs {
+          # Use flake.nix (always present at the real repo root, in both a normal
+          # clone and every git worktree) instead of the default .git/config, which
+          # does not exist in a worktree's .git (a gitlink file, not a directory).
+          projectRootFile = "flake.nix";
+
           # Nix formatter
           programs.alejandra.enable = true;
 

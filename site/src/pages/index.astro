@@ -50,31 +50,31 @@ function formatDate(iso: string): string {
   <FeedHeader />
   <main id="main">
     <ul class="feed">
-      {
-        sorted.map((node) => (
-          <li class="feed-item" data-slug={node.slug}>
-            <div class="feed-item-header">
-              <a href={`/${node.slug}`}>{node.title}</a>
-              {formatDate(node.last_modified) && (
-                <time datetime={node.last_modified}>
-                  {formatDate(node.last_modified)}
-                </time>
-              )}
-            </div>
-            {node.preview && <p class="feed-item-preview">{node.preview}</p>}
-            {node.tags.length > 0 && (
-              <ul class="feed-item-tags" aria-label="tags">
-                {node.tags.map((tag: string) => (
-                  <li data-tag={tag}>
-                    <a href={`/tag/${tag}`}>{tag}</a>
-                  </li>
-                ))}
-              </ul>
+      {sorted.map((node) => (
+        <li class="feed-item" data-slug={node.slug}>
+          <div class="feed-item-header">
+            <a href={`/${node.slug}`}>{node.title}</a>
+            {formatDate(node.last_modified) && (
+              <time datetime={node.last_modified}>
+                {formatDate(node.last_modified)}
+              </time>
             )}
-          </li>
-        ))
-      }
+          </div>
+          {node.preview && <p class="feed-item-preview">{node.preview}</p>}
+          {node.tags.length > 0 && (
+            <ul class="feed-item-tags" aria-label="tags">
+              {node.tags.map((tag: string) => (
+                <li data-tag={tag}>
+                  <a href={`/tag/${tag}`}>{tag}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
     </ul>
-    <p id="feed-no-results" hidden>No results.</p>
+    <p id="feed-no-results" hidden>
+      No results.
+    </p>
   </main>
 </BaseLayout>

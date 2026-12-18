@@ -55,8 +55,10 @@
       class="pdf-gallery__btn"
       aria-label="Previous page"
       disabled={currentPage === 0}
-      on:click={() => goTo(currentPage - 1)}>←</button
+      on:click={() => goTo(currentPage - 1)}
     >
+      ←
+    </button>
     <span class="pdf-gallery__counter" aria-live="polite" aria-atomic="true">
       {currentPage + 1} / {pages.length}
     </span>
@@ -64,7 +66,9 @@
       class="pdf-gallery__btn"
       aria-label="Next page"
       disabled={currentPage === pages.length - 1}
-      on:click={() => goTo(currentPage + 1)}>→</button
+      on:click={() => goTo(currentPage + 1)}
     >
+      →
+    </button>
   </div>
 </section>

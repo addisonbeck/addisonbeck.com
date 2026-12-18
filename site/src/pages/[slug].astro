@@ -82,17 +82,15 @@ const galleryBySlug: Record<string, PdfGalleryEntry> = Object.fromEntries(
   slug={slug}
   description={nodeEntry.preview}
 >
-  {
-    htmlParts.map((part, i) => (
-      <>
-        <div set:html={part} />
-        {gallerySlugOrder[i] && galleryBySlug[gallerySlugOrder[i]] && (
-          <PdfGallery
-            client:load
-            pages={galleryBySlug[gallerySlugOrder[i]].pages}
-          />
-        )}
-      </>
-    ))
-  }
+  {htmlParts.map((part, i) => (
+    <>
+      <div set:html={part} />
+      {gallerySlugOrder[i] && galleryBySlug[gallerySlugOrder[i]] && (
+        <PdfGallery
+          client:load
+          pages={galleryBySlug[gallerySlugOrder[i]].pages}
+        />
+      )}
+    </>
+  ))}
 </NodeLayout>
