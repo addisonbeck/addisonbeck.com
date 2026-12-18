@@ -135,13 +135,18 @@
                           echo "Installing site dependencies (pnpm, frozen lockfile)..."
                           (cd site && pnpm install --frozen-lockfile)
                         fi
-                        # Install pre-commit hook with the absolute nix store path to treefmt
-                        # so it works outside the devshell (git hooks run in a plain shell).
+                        # Install pre-commit hook that resolves treefmt via PATH (available
+                        # inside `nix develop`) so it survives `nix-collect-garbage` instead
+                        # of baking in a literal Nix store path.
                         if [ -d .git/hooks ]; then
                           cat > .git/hooks/pre-commit << 'HOOK'
             #!/usr/bin/env bash
             set -euo pipefail
-            ${treefmtEval.config.build.wrapper}/bin/treefmt
+            if ! command -v treefmt >/dev/null 2>&1; then
+              echo "pre-commit: treefmt not found on PATH. Run inside 'nix develop'." >&2
+              exit 1
+            fi
+            treefmt
             git add -u
             HOOK
                           chmod +x .git/hooks/pre-commit
