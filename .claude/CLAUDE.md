@@ -4,7 +4,7 @@
 
 addisonbeck.com is a static site that renders an org-roam second brain as a public-facing web reader. A Rust binary converts org-element AST JSON exports into HTML fragments; Astro consumes those fragments to build a fully static site with backlink navigation and full-text search via Pagefind.
 
-The org-roam export cache is committed to `export-cache/` in this repository. The Nix devshell automatically syncs `~/.cache/org-roam-export/` → `export-cache/` on entry, so by the time any `just` command runs, the local data is current. CI uses `export-cache/` directly from the checkout.
+The org-roam export cache is committed to `export-cache/` in this repository. The Nix devshell syncs `~/.cache/org-roam-export/` → `export-cache/` once, at `nix develop` shell entry (via `shellHook`); `just` commands do not trigger a sync. If `~/.cache/org-roam-export/` is missing, the sync is skipped with a warning, and `export-cache/` can also go stale if the shell has not been re-entered since the last export. CI uses `export-cache/` directly from the checkout.
 
 ## Architecture & Patterns
 
@@ -34,7 +34,7 @@ graph TD
 0. `scripts/org-roam-export.el` — the Emacs Lisp serializer that drives the export. Run via the `org-roam-export` shell binary (provided by the nix system config, which consumes this script as a flake package). Reads the org-roam database and writes sharded JSON to `~/.cache/org-roam-export/`. This is the **upstream data source** for everything that follows.
 1. `nix develop` — enters the Nix devshell; automatically syncs `~/.cache/org-roam-export/` → `export-cache/`
 2. `just render` — runs `cargo run --release` in `renderer/`, reads `export-cache/` and writes `rendered/`
-3. `just build` — runs `just render` then `npm run build` in `site/`, which produces `site/dist/` and runs Pagefind indexing
+3. `just build` — runs `just render` then `pnpm install --frozen-lockfile && pnpm run build` in `site/`, which produces `site/dist/` and runs Pagefind indexing
 
 `just build` reads from `export-cache/`. If `export-cache/manifest.json` is missing, the renderer will fail. Always enter `nix develop` before running `just` commands to ensure the cache is current.
 
@@ -62,7 +62,7 @@ website-redesign/
 
 - **Rust**: 1.94.1 stable, pinned via `rust-toolchain.toml`. Always use `nix develop` to enter the shell — do not rely on system Rust.
 - **Astro**: Static output mode with `@astrojs/svelte` for islands and `astro-pagefind` for search indexing.
-- **Package manager**: npm only. Do not use pnpm or yarn.
+- **Package manager**: pnpm only (pinned via `packageManager: pnpm@10.33.0` in `site/package.json`). Do not use npm or yarn.
 - **Nix devshell**: All development must happen inside `nix develop`. The shell provides Rust, Node.js, just, and rsync.
 
 ### Available Commands
@@ -94,7 +94,7 @@ The deploy workflow requires exactly these four secrets — do not rename them:
 - **Do not manually edit `export-cache/`** — it is managed by the devshell sync from `~/.cache/org-roam-export/`. Edit your org-roam nodes in Emacs, re-export, then re-enter `nix develop`.
 - **Never commit `site/dist/`** — this is the Astro build output.
 - **Do not change GitHub Actions secret names** — the workflow references `DEPLOY_HOST`, `DEPLOY_USERNAME`, `DEPLOY_KEY_PRI`, and `DEPLOY_PATH` exactly.
-- **Do not use pnpm** — this project uses npm. Using pnpm will create a `pnpm-lock.yaml` and break the Nix build.
+- **Do not use npm or yarn** — this project uses pnpm. Using npm or yarn creates the wrong lockfile (`package-lock.json` / `yarn.lock`) and bypasses the pinned pnpm toolchain provided by the devshell.
 - **Do not run builds outside `nix develop`** — the Rust toolchain version is pinned and must come from the Nix shell.
 - **Do not call `nix develop --command` from within a just recipe** — just recipes already execute inside the devshell when invoked correctly. Wrapping them in `nix develop --command` spawns a nested shell unnecessarily. The only valid use of `nix develop --command just ...` is from outside the devshell, e.g. in CI.
 
