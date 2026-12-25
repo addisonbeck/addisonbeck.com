@@ -15,7 +15,7 @@
     "@astrojs/svelte": "9.1.7",
     "astro": "7.5.0",
     "astro-pagefind": "2.0.1",
-    "svelte": "5.60.2"
+    "svelte": "5.61.1"
   },
   "devDependencies": {
     "prettier": "^3.10.2",
